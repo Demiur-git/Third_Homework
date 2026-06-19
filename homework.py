@@ -3,6 +3,19 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
 
+#任务3：线路站点分析定义函数部分
+def analyze_route_stops(df,route_col='线路号',stops_col='ride_stops'):
+    analyze_df=pd.DataFrame()
+    #按线路号分类聚合，计算均值与标准差
+    analyze_df=df.groupby(route_col)[stops_col].agg(['mean','std']).reset_index()
+    #重命名列
+    analyze_df.columns=[route_col,'mean_stops','std_stops']
+    #按平均搭乘站点数降序排列
+    analyze_df.sort_values(by='mean_stops',ascending=False,inplace=True)
+    #重置序列
+    analyze_df.reset_index(drop=True,inplace=True)
+    return analyze_df
+
 #任务1：数据预处理
 df=pd.read_csv('ICData.csv')
 
@@ -114,3 +127,46 @@ plt.tight_layout()
 plt.savefig('hour_distribution.png',dpi=150)
 plt.close()
 print("[任务2（b）]已保存图像：hour_distribution.png")
+
+#任务3：线路站点分析
+analyze_df=analyze_route_stops(df,route_col='线路号',stops_col='ride_stops')
+print("[任务3]每条线路平均搭乘站点数及其标准差（前10行）：")
+print(analyze_df.head(10))
+
+#取均值最高的前15条线路，准备进行数据可视化
+top15=analyze_df.head(15).sort_values(by='线路号',ascending=True)
+plt.figure(figsize=(10,8))
+
+#用seaborn绘制水平条形图(考虑版本兼容性问题，先不显示内置误差棒)
+sns.barplot(
+    data=top15,
+    y=top15['线路号'].astype(str), #显示线路号，并作为类别标签
+    x='mean_stops',
+    hue=top15['线路号'].astype(str),
+    palette='Blues_d',
+    orient='h'
+)
+
+#手动加入误差棒
+plt.errorbar(
+    x=top15['mean_stops'],
+    y=np.arange(len(top15)),
+    xerr=top15['std_stops'],
+    fmt='none',
+    ecolor='black',
+    capsize=3,
+    elinewidth=1
+)
+
+#图表其他元素
+plt.xlabel('Mean Ride Stops')
+plt.ylabel('Route ID')
+plt.title('Top 15 Routes by Mean Ride Stops (With Std Dev)')
+plt.xlim(left=0)
+plt.grid(axis='x',linestyle='--',alpha=0.5)
+plt.tight_layout()
+
+#保存图像
+plt.savefig('route_stops.png',dpi=150)
+plt.close()
+print("[任务3]已保存图像：route_stops.png")

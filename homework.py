@@ -62,6 +62,7 @@ if missing_counts.sum()>0:
     print(f"缺失值行数：{before_drop-after_drop}")
 else:
     print("无缺失值")
+print()
 
 #任务2：时间分布分析
 #早晚时段刷卡量统计
@@ -82,6 +83,7 @@ precent_late_night=late_night_count/total_onboard*100
 print("早峰前/深夜上车刷卡量：")
 print(f'早上7点前公共交通上车刷卡量为：{early_morning_count}次，占全天总数的{precent_early_morning:.2f}%')
 print(f'晚上22点后公共交通上车刷卡量为：{late_night_count}次，占全天总数{precent_late_night:.2f}%')
+print()
 
 #24小时刷卡量分布可视化
 #筛选上车刷卡记录（刷卡类型==0）
@@ -127,11 +129,13 @@ plt.tight_layout()
 plt.savefig('hour_distribution.png',dpi=150)
 plt.close()
 print("[任务2（b）]已保存图像：hour_distribution.png")
+print()
 
 #任务3：线路站点分析
 analyze_df=analyze_route_stops(df,route_col='线路号',stops_col='ride_stops')
 print("[任务3]每条线路平均搭乘站点数及其标准差（前10行）：")
 print(analyze_df.head(10))
+print()
 
 #取均值最高的前15条线路，准备进行数据可视化
 top15=analyze_df.head(15).sort_values(by='线路号',ascending=True)
@@ -170,3 +174,55 @@ plt.tight_layout()
 plt.savefig('route_stops.png',dpi=150)
 plt.close()
 print("[任务3]已保存图像：route_stops.png")
+print()
+
+#任务4：高峰小时系数计算
+print("[任务4]高峰小时系数PHF计算结果：")
+#统计全天各小时刷卡量，找出高峰小时并输出信息
+hourly_counts=onboard_df.groupby('hour').size()
+peak_hour=hourly_counts.idxmax()
+peak_count=hourly_counts.max()
+print(f"高峰小时:{peak_hour:02d}:00~{peak_hour+1:02d}:00,刷卡量:{peak_count}次")
+
+#提取高峰小时内的上车记录
+peak_df=onboard_df[onboard_df['hour']==peak_hour].copy()
+peak_minutes=peak_df['交易时间'].dt.minute
+
+#5分钟粒度统计
+bin5=peak_minutes//5
+bin5_counts=bin5.value_counts().sort_index()
+max5_count=bin5_counts.max()
+max5_bin=bin5_counts.idxmax()     #最大刷卡量的5分钟窗口所对应bin编号
+start_min_5=max5_bin*5
+end_min_5=start_min_5+5
+#处理跨小时边界情况
+if end_min_5==60:
+    start_time_5=f"{peak_hour:02d}:{start_min_5:02d}"
+    end_time_5=f"{peak_hour+1:02d}:00"
+else:
+    start_time_5=f"{peak_hour:02d}:{start_min_5:02d}"
+    end_time_5=f"{peak_hour:02d}:{end_min_5:02d}"
+time_window_5=f"{start_time_5}~{end_time_5}"
+
+#15分钟粒度统计
+bin15=peak_minutes//15
+bin15_counts=bin15.value_counts().sort_index()
+max15_count=bin15_counts.max()
+max15_bin=bin15_counts.idxmax()
+start_min_15=max15_bin*15
+end_min_15=start_min_15+15
+if end_min_15==60:
+    start_time_15=f"{peak_hour:02d}:{start_min_15:02d}"
+    end_min_15=f"{peak_hour+1:02d}:00"
+else:
+    start_time_15=f"{peak_hour:02d}:{start_min_15:02d}"
+    end_time_15=f"{peak_hour:02d}:{end_min_15:02d}"
+time_window_15=f"{start_time_15}~{end_time_15}"
+
+#计算PHF并保留4位小数
+phf5=peak_count/(12*max5_count)
+phf15=peak_count/(4*max15_count)
+
+#输出
+print(f"最大5分钟刷卡量：({time_window_5}):{max5_count}次 PH5 = {peak_count}/(12 × {max5_count}) = {phf5:.4f}")
+print(f"最大15分钟刷卡量：({time_window_15}):{max15_count}次 PH15 = {peak_count}/(4 × {max15_count}) = {phf15:.4f}")

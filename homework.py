@@ -215,11 +215,11 @@ else:
     end_time_15=f"{peak_hour:02d}:{end_min_15:02d}"
 time_window_15=f"{start_time_15}~{end_time_15}"
 
-#计算PHF并保留4位小数
+#计算PHF
 phf5=peak_count/(12*max5_count)
 phf15=peak_count/(4*max15_count)
 
-#输出
+#按格式输出并保留4位小数
 print(f"最大5分钟刷卡量：({time_window_5}):{max5_count}次 PH5 = {peak_count}/(12 × {max5_count}) = {phf5:.4f}")
 print(f"最大15分钟刷卡量：({time_window_15}):{max15_count}次 PH15 = {peak_count}/(4 × {max15_count}) = {phf15:.4f}\n")
 

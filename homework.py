@@ -255,3 +255,64 @@ for line_num in range(1101,1121):
 
     #打印生成路径
     print(f"{file_path}")
+print()
+
+#任务6：服务绩效排名与热力图
+#用字典定义四个维度及其列名
+dimension={'Driver':'驾驶员编号','Route':'线路号','Boarding Station':'上车站点','Vehicle':'车辆编号'}
+
+#统计各维度Top10及其服务人次
+top10_result={}
+for dim,col in dimension.items():
+    top10=onboard_df[col].value_counts().head(10)
+    top10_result[dim]=top10
+    print(f"===== {dim} Top 10 =====")
+    for rank,(entity,count) in enumerate(top10.items(),start=1):
+        print(f"Top{rank}: {entity}  Count={count}")
+    print()
+
+#构造热力图矩阵
+data_matrix=pd.DataFrame(index=list(dimension.keys()),columns=[f'Top{i}' for i in range(1,11)])
+
+#补齐不足10个的维度，用0填充
+for dim,top10 in top10_result.items():
+    values=top10.values
+    padded=np.zeros(10,dtype=int)
+    padded[:len(values)]=values
+    data_matrix.loc[dim]=padded
+
+#转化为整数矩阵
+data_matrix=data_matrix.astype(int)
+
+#绘制热力图
+plt.figure(figsize=(10,4))
+ax=sns.heatmap(
+    data_matrix,
+    annot=True,
+    fmt='d',
+    cmap='YlOrRd',
+    linewidths=0.5,
+    linecolor='white',
+    cbar_kws={'label':'Served People Number'},
+    xticklabels=[f'Top{i}'for i in range(1,11)],
+    yticklabels=list(dimension.keys())
+)
+
+#设置轴标签旋转
+ax.set_xticklabels(ax.get_xticklabels(),rotation=0)
+
+#图表标题与副标题
+plt.suptitle('Service Performance Ranking Heatmap',fontsize=14,fontweight='bold',y=0.98)
+plt.title('Counts on valid boarding records(card type=0)',fontsize=10,pad=15)
+
+#调整布局并保存
+plt.tight_layout()
+plt.savefig('performance_heatmap.png',dpi=150,bbox_inches='tight')
+plt.close()
+print("[任务6]已保存图像：performance_heatmap.png\n")
+
+#结论说明
+print('[任务6]结论说明：')
+print("从热力图所示信息中我们可以看出，各个维度Top1的服务人次是多于同维度的其他排名的，尤其是Driver和Vehicle维度中的Top1更是一骑绝尘，远远多于其他排名")
+print("因此我们可以得出结论是，服务人次在各个维度中并没有平均分配，而在资源有限的情况下，我们应该更多的把资源分配给那些服务频次高的站点、路线、车辆，适当将运力倾斜")
+print("同时，对于服务人次高的司机应当适当安排福利，如休假或提高工资，并且可以适当轮换不同线路与车辆的司机来减轻员工疲劳")

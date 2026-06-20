@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -48,8 +49,7 @@ zero_ride_stops=(df['ride_stops']==0).sum()
 
 #删除ride_stops为0的行
 df.drop(df[df['ride_stops']==0].index,inplace=True)
-print(f"构造 ride_stops 后删除异常记录(ride_stops==0/无法计算)行数：{zero_ride_stops}")
-print()
+print(f"构造 ride_stops 后删除异常记录(ride_stops==0/无法计算)行数：{zero_ride_stops}\n")
 
 #缺失值检查
 missing_counts=df.isnull().sum()
@@ -59,10 +59,9 @@ if missing_counts.sum()>0:
     before_drop=df.shape[0]
     df.dropna(inplace=True)
     after_drop=df.shape[0]
-    print(f"缺失值行数：{before_drop-after_drop}")
+    print(f"缺失值行数：{before_drop-after_drop}\n")
 else:
-    print("无缺失值")
-print()
+    print("无缺失值\n")
 
 #任务2：时间分布分析
 #早晚时段刷卡量统计
@@ -82,8 +81,7 @@ precent_late_night=late_night_count/total_onboard*100
 #打印结果
 print("早峰前/深夜上车刷卡量：")
 print(f'早上7点前公共交通上车刷卡量为：{early_morning_count}次，占全天总数的{precent_early_morning:.2f}%')
-print(f'晚上22点后公共交通上车刷卡量为：{late_night_count}次，占全天总数{precent_late_night:.2f}%')
-print()
+print(f'晚上22点后公共交通上车刷卡量为：{late_night_count}次，占全天总数{precent_late_night:.2f}%\n')
 
 #24小时刷卡量分布可视化
 #筛选上车刷卡记录（刷卡类型==0）
@@ -128,8 +126,7 @@ plt.grid(axis='x',linestyle='-',alpha=0.5)
 plt.tight_layout()
 plt.savefig('hour_distribution.png',dpi=150)
 plt.close()
-print("[任务2（b）]已保存图像：hour_distribution.png")
-print()
+print("[任务2（b）]已保存图像：hour_distribution.png\n")
 
 #任务3：线路站点分析
 analyze_df=analyze_route_stops(df,route_col='线路号',stops_col='ride_stops')
@@ -173,8 +170,7 @@ plt.tight_layout()
 #保存图像
 plt.savefig('route_stops.png',dpi=150)
 plt.close()
-print("[任务3]已保存图像：route_stops.png")
-print()
+print("[任务3]已保存图像：route_stops.png\n")
 
 #任务4：高峰小时系数计算
 print("[任务4]高峰小时系数PHF计算结果：")
@@ -225,4 +221,37 @@ phf15=peak_count/(4*max15_count)
 
 #输出
 print(f"最大5分钟刷卡量：({time_window_5}):{max5_count}次 PH5 = {peak_count}/(12 × {max5_count}) = {phf5:.4f}")
-print(f"最大15分钟刷卡量：({time_window_15}):{max15_count}次 PH15 = {peak_count}/(4 × {max15_count}) = {phf15:.4f}")
+print(f"最大15分钟刷卡量：({time_window_15}):{max15_count}次 PH15 = {peak_count}/(4 × {max15_count}) = {phf15:.4f}\n")
+
+#任务5：线路驾驶员信息批量导出
+#创建文件夹
+folder_name='线路驾驶员信息'
+os.makedirs(folder_name,exist_ok=True)
+
+#筛选线路号在1101~1120范围内的所有记录
+mask=(df['线路号']>=1101)&(df['线路号']<=1120)
+subset_df=df.loc[mask]
+
+#逐线路生成文件
+print("[任务5]已生成20个文件，路径如下：")
+for line_num in range(1101,1121):
+    line_data=subset_df[subset_df['线路号']==line_num]
+
+    #提取“车辆编号→驾驶员编号”，并去重
+    if not line_data.empty:
+        pairs=line_data[['车辆编号','驾驶员编号']].drop_duplicates()
+    else:
+        pairs=pd.DataFrame(columns=['车辆编号','驾驶员编号']) #空数据
+
+    #将信息写入txt文件中
+    file_name=f"{line_num}.txt"
+    file_path=os.path.join(folder_name,file_name)
+    with open(file_path,'w',encoding='utf-8') as f:
+        #写入标题
+        f.write(f"线路号：{line_num}\n")
+        #写入数据行
+        for i,row in pairs.iterrows():
+            f.write(f"车辆编号：{row['车辆编号']} 驾驶员编号：{row['驾驶员编号']}\n")
+
+    #打印生成路径
+    print(f"{file_path}")
